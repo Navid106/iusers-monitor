@@ -8,7 +8,7 @@
     "48": "icon.png",
     "128": "icon.png"
   },
-  "permissions": ["storage", "alarms", "notifications", "offscreen"],
+  "permissions": ["storage", "alarms", "notifications", "offscreen", "tabs", "scripting"],
   "host_permissions": [
     "http://iusers.iut-dhaka.edu/*",
     "https://discord.com/api/webhooks/*",
@@ -19,8 +19,9 @@
   },
   "content_scripts": [
     {
-      "matches": ["http://iusers.iut-dhaka.edu/login*"],
-      "js": ["content.js"]
+      "matches": ["http://iusers.iut-dhaka.edu/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
     }
   ],
   "action": {

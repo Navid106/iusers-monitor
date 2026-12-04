@@ -55,7 +55,7 @@ function renderDashboard(d) {
   $("remPill").className = `pill ${level}`;
 
   const alertBox = $("dashAlert");
-  if (d.status && d.status !== "OK") {
+  if (d.status && d.status !== "OK" && d.status !== "Synced from open dashboard") {
     alertBox.textContent = d.status;
     alertBox.classList.remove("hidden");
   } else if (hrs >= threshold) {
@@ -66,24 +66,37 @@ function renderDashboard(d) {
   }
 }
 
-function loadState(allowSilentRefresh = false) {
-  chrome.storage.local.get(null, (d) => {
-    $("username").value = d.username || "";
-    $("password").value = d.password || "";
-    $("threshold").value = d.threshold || 185;
-    $("discordUrl").value = d.discordUrl || "";
-    $("routerIp").value = d.routerIp || "";
-    $("notifyPopup").checked = d.notifyPopup !== false;
-    $("notifySound").checked = d.notifySound === true;
-    $("autoSave").checked = d.autoSave !== false;
-    updateRouterLink(d.routerIp);
+function syncFieldsFromState(d) {
+  $("username").value = d.username || "";
+  $("password").value = d.password || "";
+  $("threshold").value = d.threshold || 185;
+  $("discordUrl").value = d.discordUrl || "";
+  $("routerIp").value = d.routerIp || "";
+  $("notifyPopup").checked = d.notifyPopup !== false;
+  $("notifySound").checked = d.notifySound === true;
+  $("autoSave").checked = d.autoSave !== false;
+  updateRouterLink(d.routerIp);
+}
 
-    if (d.username && d.password) {
+function loadState(allowSilentRefresh = false, forceView = null) {
+  chrome.storage.local.get(null, (d) => {
+    syncFieldsFromState(d);
+
+    const hasUsageData = Boolean(d.lastUsageText) || typeof d.totalHours === "number";
+    const hasCreds = Boolean(d.username && d.password);
+
+    if (forceView) {
+      renderDashboard(d);
+      showView(forceView);
+    } else if (hasUsageData || hasCreds) {
       renderDashboard(d);
       showView("dash");
       if (allowSilentRefresh && (!d.lastCheckedTs || Date.now() - d.lastCheckedTs > 300000)) {
         $("checkedTxt").textContent = "Updating...";
-        chrome.runtime.sendMessage({ action: "checkNow" }, () => loadState(false));
+        chrome.runtime.sendMessage({ action: "checkNow" }, () => {
+          void chrome.runtime.lastError;
+          loadState(false);
+        });
       }
     } else {
       showView("settings");
@@ -93,7 +106,7 @@ function loadState(allowSilentRefresh = false) {
 
 $("settingsBtn").addEventListener("click", () => {
   const inSettings = !$("view-settings").classList.contains("hidden");
-  showView(inSettings ? "dash" : "settings");
+  loadState(false, inSettings ? "dash" : "settings");
 });
 
 $("togglePass").addEventListener("click", () => {
@@ -103,12 +116,16 @@ $("togglePass").addEventListener("click", () => {
 
 $("refreshBtn").addEventListener("click", () => {
   $("checkedTxt").textContent = "Refreshing...";
-  chrome.runtime.sendMessage({ action: "checkNow" }, () => loadState(false));
+  chrome.runtime.sendMessage({ action: "checkNow" }, () => {
+    void chrome.runtime.lastError;
+    loadState(false);
+  });
 });
 
 $("testSoundBtn").addEventListener("click", () => {
   $("settingsMsg").textContent = "Playing 3.5s alarm...";
   chrome.runtime.sendMessage({ action: "testSound" }, () => {
+    void chrome.runtime.lastError;
     setTimeout(() => { $("settingsMsg").textContent = ""; }, 3600);
   });
 });
@@ -116,6 +133,7 @@ $("testSoundBtn").addEventListener("click", () => {
 $("testDiscordBtn").addEventListener("click", () => {
   $("settingsMsg").textContent = "Sending Discord alert...";
   chrome.runtime.sendMessage({ action: "testDiscord", url: $("discordUrl").value }, (res) => {
+    void chrome.runtime.lastError;
     $("settingsMsg").textContent = res?.ok ? "Sent! Check Discord." : (res?.error || "Failed.");
   });
 });
@@ -148,9 +166,10 @@ $("saveBtn").addEventListener("click", async () => {
   updateRouterLink(routerIp);
 
   chrome.runtime.sendMessage({ action: "checkNow" }, (res) => {
+    void chrome.runtime.lastError;
     if (res?.ok) {
       $("settingsMsg").textContent = "";
-      loadState(false);
+      loadState(false, "dash");
     } else {
       $("settingsMsg").textContent = res?.error || "Check failed.";
     }
@@ -159,9 +178,27 @@ $("saveBtn").addEventListener("click", async () => {
 
 $("clearBtn").addEventListener("click", () => {
   chrome.runtime.sendMessage({ action: "clearData" }, () => {
+    void chrome.runtime.lastError;
     $("settingsMsg").textContent = "Saved data cleared.";
-    loadState(false);
+    loadState(false, "settings");
   });
 });
 
-loadState(true);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") return;
+  const keys = [
+    "lastUsageText", "totalHours", "freeLimit", "bill",
+    "extraUse", "lastChecked", "status", "username", "threshold", "routerIp"
+  ];
+  if (keys.some((k) => k in changes)) {
+    const inSettings = !$("view-settings").classList.contains("hidden");
+    loadState(false, inSettings ? "settings" : "dash");
+  }
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  chrome.runtime.sendMessage({ action: "syncOpenTabs" }, () => {
+    void chrome.runtime.lastError;
+  });
+  loadState(true);
+});

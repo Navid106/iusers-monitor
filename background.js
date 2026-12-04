@@ -7,10 +7,38 @@ async function ensureAlarm(minutes = 60) {
   }
 }
 
-chrome.runtime.onInstalled.addListener(() => ensureAlarm(60));
+async function syncFromOpenPortalTabs() {
+  try {
+    const tabs = await chrome.tabs.query({ url: `${BASE}/*` });
+    for (const tab of tabs) {
+      if (!tab.id) continue;
+      try {
+        await chrome.tabs.sendMessage(tab.id, { action: "forceSyncDashboard" });
+      } catch {
+        try {
+          await chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            files: ["content.js"]
+          });
+        } catch {
+          // Ignore tabs that cannot be scripted
+        }
+      }
+    }
+  } catch {
+    // Ignore tab query errors
+  }
+}
+
+chrome.runtime.onInstalled.addListener(() => {
+  ensureAlarm(60);
+  syncFromOpenPortalTabs();
+  checkUsage({ allowRetry: true });
+});
 
 chrome.runtime.onStartup.addListener(() => {
   ensureAlarm(60);
+  syncFromOpenPortalTabs();
   checkUsage({ allowRetry: true });
 });
 
@@ -21,7 +49,11 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 
 chrome.runtime.onMessage.addListener((msg, _, sendResponse) => {
   if (msg.action === "checkNow") {
-    checkUsage().then(sendResponse);
+    syncFromOpenPortalTabs().then(() => checkUsage()).then(sendResponse);
+    return true;
+  }
+  if (msg.action === "syncOpenTabs") {
+    syncFromOpenPortalTabs().then(() => sendResponse({ ok: true }));
     return true;
   }
   if (msg.action === "testSound") {
@@ -39,6 +71,10 @@ chrome.runtime.onMessage.addListener((msg, _, sendResponse) => {
       await chrome.storage.local.set({ username: msg.username, password: msg.password });
       setTimeout(() => checkUsage(), 1500);
     });
+  }
+  if (msg.action === "liveDashboardSync" && msg.payload) {
+    applyUsageData(msg.payload, "Synced from open dashboard").then((res) => sendResponse?.(res));
+    return true;
   }
   if (msg.action === "clearData") {
     chrome.storage.local.clear(() => {
@@ -120,21 +156,69 @@ function parseDashboard(html) {
   };
 }
 
-async function checkUsage({ allowRetry = false } = {}) {
+async function applyUsageData(parsed, statusLabel = "OK") {
   const data = await chrome.storage.local.get([
-    "username", "password", "threshold", "lastAlertedCycle",
+    "username", "threshold", "lastAlertedCycle",
     "notifyPopup", "notifySound", "discordUrl"
   ]);
   const threshold = Number(data.threshold) || 185;
-  if (!data.username || !data.password) return { ok: false, error: "No credentials saved." };
+  const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+  const updates = {
+    lastUsageText: parsed.text,
+    totalHours: parsed.totalHours,
+    freeLimit: parsed.freeLimit,
+    bill: parsed.bill,
+    extraUse: parsed.extraUse,
+    lastChecked: now,
+    lastCheckedTs: Date.now(),
+    status: statusLabel
+  };
+  if (!data.username && parsed.username) {
+    updates.username = parsed.username;
+  }
+
+  await chrome.storage.local.set(updates);
+  ensureAlarm(parsed.totalHours >= threshold - 5 ? 15 : 60);
+
+  chrome.action.setBadgeText({ text: `${Math.floor(parsed.totalHours)}h` });
+  chrome.action.setBadgeBackgroundColor({
+    color: parsed.totalHours >= threshold ? "#ef4444" : parsed.totalHours >= threshold - 25 ? "#f97316" : "#10b981"
+  });
+
+  const cycle = getCycleId();
+  if (parsed.totalHours >= threshold && data.lastAlertedCycle !== cycle) {
+    const msg = `You've used **${parsed.text}** out of ${parsed.freeLimit} hrs (Alert set at ${threshold} hrs).`;
+    if (data.notifyPopup !== false) {
+      chrome.notifications.create({
+        type: "basic",
+        iconUrl: chrome.runtime.getURL("icon.png"),
+        title: "IUSERS MONITOR — Limit Warning",
+        message: `You've used ${parsed.text} (Alert set at ${threshold} hrs).`
+      });
+    }
+    if (data.notifySound === true) playAlarmSound();
+    if (data.discordUrl) sendDiscordAlert(data.discordUrl, msg);
+    await chrome.storage.local.set({ lastAlertedCycle: cycle });
+  }
+
+  return { ok: true, ...parsed, lastChecked: now };
+}
+
+async function checkUsage({ allowRetry = false } = {}) {
+  const data = await chrome.storage.local.get(["username", "password"]);
 
   try {
-    let res = await fetch(`${BASE}/dashboard`, { credentials: "include", signal: AbortSignal.timeout(8000) });
-    let html = await res.text();
-    let parsed = parseDashboard(html);
+    const dashRes = await fetch(`${BASE}/dashboard`, { credentials: "include", signal: AbortSignal.timeout(8000) });
+    const dashHtml = await dashRes.text();
+    let parsed = parseDashboard(dashHtml);
 
     if (!parsed) {
-      let token = html.match(/name=["']_token["'][^>]*value=["']([^"']+)["']/i)?.[1];
+      if (!data.username || !data.password) {
+        return { ok: false, error: "Open portal dashboard or save credentials." };
+      }
+
+      let token = dashHtml.match(/name=["']_token["'][^>]*value=["']([^"']+)["']/i)?.[1];
       if (!token) {
         const loginRes = await fetch(`${BASE}/login`, { credentials: "include", signal: AbortSignal.timeout(8000) });
         token = (await loginRes.text()).match(/name=["']_token["'][^>]*value=["']([^"']+)["']/i)?.[1];
@@ -142,12 +226,12 @@ async function checkUsage({ allowRetry = false } = {}) {
       if (!token) throw new Error("CSRF token missing");
 
       const body = new URLSearchParams({ _token: token, username: data.username, password: data.password });
-      res = await fetch(`${BASE}/login`, { method: "POST", credentials: "include", body, signal: AbortSignal.timeout(8000) });
-      parsed = parseDashboard(await res.text());
+      const postRes = await fetch(`${BASE}/login`, { method: "POST", credentials: "include", body, signal: AbortSignal.timeout(8000) });
+      parsed = parseDashboard(await postRes.text());
 
       if (!parsed) {
-        res = await fetch(`${BASE}/dashboard`, { credentials: "include", signal: AbortSignal.timeout(8000) });
-        parsed = parseDashboard(await res.text());
+        const retryDash = await fetch(`${BASE}/dashboard`, { credentials: "include", signal: AbortSignal.timeout(8000) });
+        parsed = parseDashboard(await retryDash.text());
       }
     }
 
@@ -156,42 +240,7 @@ async function checkUsage({ allowRetry = false } = {}) {
       return { ok: false, error: "Login failed. Check credentials." };
     }
 
-    const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    await chrome.storage.local.set({
-      lastUsageText: parsed.text,
-      totalHours: parsed.totalHours,
-      freeLimit: parsed.freeLimit,
-      bill: parsed.bill,
-      extraUse: parsed.extraUse,
-      lastChecked: now,
-      lastCheckedTs: Date.now(),
-      status: "OK"
-    });
-
-    ensureAlarm(parsed.totalHours >= threshold - 5 ? 15 : 60);
-
-    chrome.action.setBadgeText({ text: `${Math.floor(parsed.totalHours)}h` });
-    chrome.action.setBadgeBackgroundColor({
-      color: parsed.totalHours >= threshold ? "#ef4444" : parsed.totalHours >= threshold - 25 ? "#f97316" : "#10b981"
-    });
-
-    const cycle = getCycleId();
-    if (parsed.totalHours >= threshold && data.lastAlertedCycle !== cycle) {
-      const msg = `You've used **${parsed.text}** out of ${parsed.freeLimit} hrs (Alert set at ${threshold} hrs).`;
-      if (data.notifyPopup !== false) {
-        chrome.notifications.create({
-          type: "basic",
-          iconUrl: chrome.runtime.getURL("icon.png"),
-          title: "IUSERS MONITOR — Limit Warning",
-          message: `You've used ${parsed.text} (Alert set at ${threshold} hrs).`
-        });
-      }
-      if (data.notifySound === true) playAlarmSound();
-      if (data.discordUrl) sendDiscordAlert(data.discordUrl, msg);
-      await chrome.storage.local.set({ lastAlertedCycle: cycle });
-    }
-
-    return { ok: true, ...parsed, lastChecked: now };
+    return await applyUsageData(parsed, "OK");
   } catch {
     if (allowRetry) chrome.alarms.create("retryCheck", { delayInMinutes: 0.5 });
     await chrome.storage.local.set({ status: "Unreachable (not on campus Wi-Fi)" });
