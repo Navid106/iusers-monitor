@@ -8,6 +8,24 @@ function daysUntilReset() {
   return Math.max(1, Math.ceil((reset - today) / 86400000));
 }
 
+function formatRouterUrl(raw) {
+  const val = (raw || "").trim();
+  if (!val || /^javascript:/i.test(val)) return "";
+  return /^https?:\/\//i.test(val) ? val : `http://${val}`;
+}
+
+function updateRouterLink(raw) {
+  const link = $("openRouterLink");
+  const url = formatRouterUrl(raw);
+  if (url) {
+    link.href = url;
+    link.classList.remove("hidden");
+  } else {
+    link.href = "#";
+    link.classList.add("hidden");
+  }
+}
+
 function showView(view) {
   $("view-dash").classList.toggle("hidden", view !== "dash");
   $("view-settings").classList.toggle("hidden", view !== "settings");
@@ -28,6 +46,7 @@ function renderDashboard(d) {
   $("resetVal").textContent = `${days}d`;
   $("paceVal").textContent = d.lastUsageText ? `${(rem / days).toFixed(1)}h/d` : "--";
   $("checkedTxt").textContent = d.lastChecked ? `Checked ${d.lastChecked}` : "Not checked yet";
+  updateRouterLink(d.routerIp);
 
   const level = hrs >= threshold ? "danger" : hrs >= threshold - 25 ? "warn" : "";
   $("barFill").style.width = `${pct}%`;
@@ -53,9 +72,11 @@ function loadState(allowSilentRefresh = false) {
     $("password").value = d.password || "";
     $("threshold").value = d.threshold || 185;
     $("discordUrl").value = d.discordUrl || "";
+    $("routerIp").value = d.routerIp || "";
     $("notifyPopup").checked = d.notifyPopup !== false;
     $("notifySound").checked = d.notifySound === true;
     $("autoSave").checked = d.autoSave !== false;
+    updateRouterLink(d.routerIp);
 
     if (d.username && d.password) {
       renderDashboard(d);
@@ -110,6 +131,7 @@ $("saveBtn").addEventListener("click", async () => {
   const prev = await chrome.storage.local.get(["threshold", "username"]);
   const newThreshold = Number($("threshold").value) || 185;
   const resetCycle = prev.threshold !== newThreshold || prev.username !== username;
+  const routerIp = $("routerIp").value.trim();
 
   $("settingsMsg").textContent = "Checking portal...";
   await chrome.storage.local.set({
@@ -117,11 +139,13 @@ $("saveBtn").addEventListener("click", async () => {
     password,
     threshold: newThreshold,
     discordUrl: $("discordUrl").value.trim(),
+    routerIp,
     notifyPopup: $("notifyPopup").checked,
     notifySound: $("notifySound").checked,
     autoSave: $("autoSave").checked,
     ...(resetCycle ? { lastAlertedCycle: "" } : {})
   });
+  updateRouterLink(routerIp);
 
   chrome.runtime.sendMessage({ action: "checkNow" }, (res) => {
     if (res?.ok) {

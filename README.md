@@ -20,9 +20,11 @@ Works on **Chrome, Edge, Brave, Opera, Vivaldi, and Arc** (desktop only).
 - **Quick stats:** Progress bar, estimated bill, days left until the 25th reset, and daily safe pace.
 - **Auto-updates:** Checks on startup, every hour, every 15 mins near your limit, and when you open the popup.
 - **3 alert options:** Desktop popup (on by default), 3.5s sound alarm (off by default), and optional Discord phone ping.
+- **Quick Router Login:** Save your Router IP (e.g., `192.168.0.1` or `tplinkwifi.net`) in Settings to add a 1-click **Router Login ↗** button to your dashboard.
 - **100% local:** Your login stays inside your browser. Nothing gets sent anywhere else.
 
 ## Quick Heads-Up
+- **Hall Roommates:** Changing the username in Settings only changes which account the extension *monitors*—it does not switch your room's active Wi-Fi ID. Use the **Router Login ↗** shortcut to switch IDs in your router settings.
 - **Campus Wi-Fi only:** Only updates while connected to IUT Wi-Fi.
 - **Keep the browser running:** Alerts won't fire if your browser is completely closed. In Chrome, turn on **Continue running background apps when Google Chrome is closed** under `chrome://settings/system`.
 - **Shared PC?** Hit **Clear Saved Account** in Settings before leaving.

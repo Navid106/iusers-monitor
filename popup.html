@@ -34,12 +34,15 @@
     .stat-label { font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.4px; }
     .stat-val { font-size: 13px; font-weight: 700; margin-top: 2px; }
 
-    .footer { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #64748b; }
+    .footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; color: #64748b; }
+    .footer-links { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
     .footer a { color: #f97316; text-decoration: none; font-weight: 600; }
+    .footer a.router-link { color: #38bdf8; }
     .footer a:hover { text-decoration: underline; }
 
     .alert-box { font-size: 11px; padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; background: #ef444420; border: 1px solid #ef444455; color: #fca5a5; }
     label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 3px; font-weight: 600; }
+    .hint { font-size: 10.5px; color: #64748b; margin: -5px 0 9px; line-height: 1.35; }
     input[type="text"], input[type="password"], input[type="number"], input[type="url"] {
       width: 100%; padding: 7px 10px; margin-bottom: 9px; background: #1e293b; border: 1px solid #334155;
       border-radius: 7px; color: #f8fafc; font-size: 12.5px; outline: none;
@@ -95,13 +98,17 @@
 
       <div class="footer">
         <span id="checkedTxt">Not checked yet</span>
-        <a href="http://iusers.iut-dhaka.edu/dashboard" target="_blank" rel="noopener">Open Portal &#8599;</a>
+        <div class="footer-links">
+          <a id="openRouterLink" class="router-link hidden" href="#" target="_blank" rel="noopener">Router Login &#8599;</a>
+          <a href="http://iusers.iut-dhaka.edu/dashboard" target="_blank" rel="noopener">Open Portal &#8599;</a>
+        </div>
       </div>
     </div>
 
     <div id="view-settings" class="hidden">
       <label for="username">Username</label>
       <input id="username" type="text" placeholder="Campus username">
+      <div class="hint">Monitors this ID only — switch your active room ID via your router.</div>
 
       <label for="password">Password</label>
       <div class="pass-wrap">
@@ -114,6 +121,9 @@
 
       <label for="discordUrl">Discord Webhook URL (Optional — Phone Alert)</label>
       <input id="discordUrl" type="url" placeholder="https://discord.com/api/webhooks/...">
+
+      <label for="routerIp">Router IP (Switch Room ID)</label>
+      <input id="routerIp" type="text" placeholder="e.g. 192.168.0.1 or tplinkwifi.net">
 
       <div class="toggles">
         <label class="check-row"><input id="notifyPopup" type="checkbox" checked> Desktop Popup Alert</label>
