@@ -4,96 +4,112 @@
   <meta charset="UTF-8">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { position: relative; width: 315px; font-family: "Segoe UI", system-ui, sans-serif; background: #0f172a; color: #f8fafc; overflow-x: hidden; }
-    .watermark {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 32px;
-      font-weight: 800;
-      letter-spacing: 6px;
-      color: rgba(248, 250, 252, 0.04);
-      transform: rotate(-22deg);
-      pointer-events: none;
-      user-select: none;
-      z-index: 999;
+    body {
+      width: 335px;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background-color: #0b0f17;
+      background-image: radial-gradient(ellipse 85% 45% at 50% 55px, rgba(16, 185, 129, 0.16), transparent 70%);
+      background-attachment: fixed;
+      color: #f8fafc;
     }
-    .header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: #1e293b; border-bottom: 1px solid #334155; }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13.5px; }
-    .brand img { width: 22px; height: 22px; border-radius: 5px; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: #0b0f17; }
+    ::-webkit-scrollbar-thumb { background: #233044; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+    .header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: rgba(15, 21, 34, 0.92); border-bottom: 1px solid #1e293b; }
+    .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 13.5px; letter-spacing: 0.3px; }
+    .brand img { width: 24px; height: 24px; border-radius: 7px; }
     .brand span { color: #f97316; }
-    .ver { font-size: 10px; background: #334155; color: #cbd5e1; padding: 1px 5px; border-radius: 4px; font-weight: 600; }
-    .icon-btn { background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 16px; padding: 4px; border-radius: 6px; }
-    .icon-btn:hover { background: #334155; color: #fff; }
+    .ver { font-size: 10px; background: #1e293b; border: 1px solid #f9731655; color: #fb923c; padding: 2px 8px; border-radius: 99px; font-weight: 700; }
+    .icon-btn { background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 16px; padding: 5px 6px; border-radius: 8px; outline: none; transition: 0.15s; }
+    .icon-btn:hover { background: #1e293b; color: #fff; }
     .content { padding: 14px; }
     .hidden { display: none; }
 
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+    .card { background: rgba(17, 24, 39, 0.82); border: 1px solid #1f2b3e; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .active-tag { font-size: 11px; color: #94a3b8; font-weight: 600; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+    .active-tag strong { color: #f8fafc; }
     .top-row { display: flex; justify-content: space-between; align-items: baseline; }
     .big-hrs { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
     .limit-txt { font-size: 13px; color: #94a3b8; font-weight: 500; }
-    .pill { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: #10b98122; color: #34d399; }
-    .pill.warn { background: #f9731622; color: #fb923c; }
-    .pill.danger { background: #ef444422; color: #f87171; }
-    .exact { font-size: 12px; color: #94a3b8; margin: 4px 0 10px; }
+    .pill { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: #10b98120; color: #34d399; white-space: nowrap; }
+    .pill.warn { background: #f9731620; color: #fb923c; }
+    .pill.danger { background: #ef444420; color: #f87171; }
+    .exact { font-size: 12px; color: #94a3b8; margin: 4px 0 11px; }
 
-    .bar-bg { height: 8px; background: #0f172a; border-radius: 99px; overflow: hidden; }
+    .bar-bg { height: 8px; background: #0b0f17; border-radius: 99px; overflow: hidden; }
     .bar-fill { height: 100%; width: 0%; background: #10b981; border-radius: 99px; transition: width 0.35s ease; }
     .bar-fill.warn { background: #f97316; }
     .bar-fill.danger { background: #ef4444; }
 
-    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
-    .stat { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 8px; text-align: center; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat { background: rgba(17, 24, 39, 0.82); border: 1px solid #1f2b3e; border-radius: 12px; padding: 10px 8px; text-align: center; }
     .stat-label { font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.4px; }
-    .stat-val { font-size: 13px; font-weight: 700; margin-top: 2px; }
+    .stat-val { font-size: 13px; font-weight: 700; margin-top: 3px; }
 
-    .footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; color: #64748b; }
-    .footer-links { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
-    .footer a { color: #f97316; text-decoration: none; font-weight: 600; }
+    .room-box { background: rgba(17, 24, 39, 0.82); border: 1px solid #1f2b3e; border-radius: 14px; padding: 10px 13px; margin-bottom: 12px; }
+    .room-head { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; margin-bottom: 8px; }
+    .room-head span:last-child { color: #38bdf8; text-transform: none; letter-spacing: 0; }
+    .room-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 0; border-top: 1px solid #1a2436; font-size: 12.5px; }
+    .room-row:first-child { border-top: none; padding-top: 2px; }
+    .room-name { font-weight: 700; color: #f1f5f9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
+    .room-meta { display: flex; align-items: center; gap: 7px; }
+    .mini-btn { background: #161f30; border: 1px solid #26344a; color: #e2e8f0; font-size: 11px; font-weight: 700; padding: 4px 11px; border-radius: 8px; cursor: pointer; transition: 0.15s; }
+    .mini-btn:hover { border-color: #f97316; color: #fff; }
+    .mini-btn.active-badge { background: #f9731622; border-color: #f9731688; color: #fb923c; cursor: default; }
+    .mini-btn.del { background: transparent; border: none; color: #f87171; padding: 4px 6px; font-size: 13px; }
+    .mini-btn.del:hover { background: #ef444420; }
+
+    .footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; color: #64748b; padding-top: 2px; }
+    .footer-links { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+    .footer a { color: #f97316; text-decoration: none; font-weight: 700; }
     .footer a.router-link { color: #38bdf8; }
     .footer a:hover { text-decoration: underline; }
 
-    .alert-box { font-size: 11px; padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; background: #ef444420; border: 1px solid #ef444455; color: #fca5a5; }
-    label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 3px; font-weight: 600; }
-    .hint { font-size: 10.5px; color: #64748b; margin: -5px 0 9px; line-height: 1.35; }
+    .alert-box { font-size: 11.5px; padding: 9px 11px; border-radius: 10px; margin-bottom: 10px; background: #ef44441a; border: 1px solid #ef444455; color: #fca5a5; }
+    .sec-title { font-size: 11px; color: #f97316; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 800; margin: 12px 0 7px 2px; }
+    .sec-title:first-child { margin-top: 0; }
+    .acc-list { background: rgba(17, 24, 39, 0.82); border: 1px solid #1f2b3e; border-radius: 14px; padding: 8px 13px; margin-bottom: 12px; }
+    .acc-empty { font-size: 11.5px; color: #64748b; text-align: center; padding: 6px 0; }
+
+    label { display: block; font-size: 11.5px; color: #94a3b8; margin-bottom: 5px; font-weight: 600; }
     input[type="text"], input[type="password"], input[type="number"], input[type="url"] {
-      width: 100%; padding: 7px 10px; margin-bottom: 9px; background: #1e293b; border: 1px solid #334155;
-      border-radius: 7px; color: #f8fafc; font-size: 12.5px; outline: none;
+      width: 100%; padding: 9px 12px; margin-bottom: 10px; background: #141c2b; border: 1px solid #243247;
+      border-radius: 10px; color: #f8fafc; font-size: 12.5px; outline: none; transition: 0.15s;
     }
-    input:focus { border-color: #f97316; }
+    input:focus { border-color: #f97316; background: #172033; }
     .pass-wrap { position: relative; }
-    .pass-wrap input { padding-right: 34px; }
-    .eye { position: absolute; right: 8px; top: 6px; background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 13px; }
+    .pass-wrap input { padding-right: 36px; }
+    .eye { position: absolute; right: 10px; top: 8px; background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 14px; }
 
-    .toggles { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
-    .check-row { display: flex; align-items: center; gap: 8px; margin: 5px 0; font-size: 12px; color: #cbd5e1; cursor: pointer; font-weight: 400; }
-    .test-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .toggles { background: #141c2b; border: 1px solid #243247; border-radius: 10px; padding: 8px 11px; margin-bottom: 10px; }
+    .check-row { display: flex; align-items: center; gap: 9px; margin: 6px 0; font-size: 12px; color: #cbd5e1; cursor: pointer; font-weight: 400; }
+    .check-row input { accent-color: #f97316; width: 15px; height: 15px; cursor: pointer; }
+    .test-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 9px; }
 
-    .btn { width: 100%; padding: 8px; border: none; border-radius: 7px; font-weight: 700; font-size: 12.5px; cursor: pointer; }
+    .btn { width: 100%; padding: 10px; border: none; border-radius: 10px; font-weight: 700; font-size: 12.5px; cursor: pointer; transition: 0.15s; }
     .btn-primary { background: #f97316; color: #fff; }
     .btn-primary:hover { background: #ea580c; }
-    .btn-secondary { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; font-size: 11.5px; padding: 6px; }
-    .btn-secondary:hover { background: #334155; }
-    .btn-danger { background: transparent; border: 1px solid #334155; color: #f87171; margin-top: 7px; font-size: 11.5px; padding: 7px; }
-    .btn-danger:hover { background: #ef444418; border-color: #ef444466; }
-    .msg { font-size: 11px; color: #94a3b8; margin-top: 7px; text-align: center; min-height: 14px; }
+    .btn-secondary { background: #161f30; border: 1px solid #26344a; color: #e2e8f0; font-size: 12px; padding: 8px; }
+    .btn-secondary:hover { background: #1e293b; border-color: #334155; }
+    .btn-danger { background: transparent; border: 1px solid #7f1d1d88; color: #f87171; margin-top: 8px; font-size: 12px; padding: 8px; }
+    .btn-danger:hover { background: #ef444418; border-color: #ef444488; }
+    .msg { font-size: 11.5px; color: #94a3b8; margin-top: 8px; text-align: center; min-height: 15px; }
 
-    .credit { text-align: center; margin-top: 10px; padding-top: 8px; border-top: 1px solid #1e293b; font-size: 10.5px; color: #64748b; }
+    .credit { text-align: center; margin-top: 10px; padding-top: 8px; border-top: 1px solid #1a2436; font-size: 10.5px; color: #64748b; }
     .credit a { color: #94a3b8; text-decoration: none; font-weight: 600; }
     .credit a:hover { color: #f97316; text-decoration: underline; }
   </style>
 </head>
 <body>
-
   <div class="header">
     <div class="brand">
       <img src="icon.png" alt="">
       <div><span>IUSERS</span> MONITOR <span class="ver">V1.0</span></div>
     </div>
     <div>
-      <button id="refreshBtn" class="icon-btn" title="Refresh now">&#8635;</button>
+      <button id="refreshBtn" class="icon-btn" title="Refresh all accounts">&#8635;</button>
       <button id="settingsBtn" class="icon-btn" title="Settings">&#9881;</button>
     </div>
   </div>
@@ -102,6 +118,9 @@
     <div id="view-dash">
       <div id="dashAlert" class="alert-box hidden"></div>
       <div class="card">
+        <div class="active-tag">
+          <span>Tracking: <strong id="activeName">--</strong></span>
+        </div>
         <div class="top-row">
           <div><span id="hrsBig" class="big-hrs">--</span> <span id="limitTxt" class="limit-txt">/ 200 hrs</span></div>
           <span id="remPill" class="pill">-- left</span>
@@ -116,48 +135,68 @@
         <div class="stat"><div class="stat-label">Safe Pace</div><div id="paceVal" class="stat-val">--</div></div>
       </div>
 
+      <div id="roommatesSection" class="room-box hidden">
+        <div class="room-head">
+          <span>Roommates</span>
+          <span id="roomTotalLeft">-- left total</span>
+        </div>
+        <div id="roommatesList"></div>
+      </div>
+
       <div class="footer">
         <span id="checkedTxt">Not checked yet</span>
         <div class="footer-links">
-          <a id="openRouterLink" class="router-link hidden" href="#" target="_blank" rel="noopener">Router Login &#8599;</a>
-          <a href="http://iusers.iut-dhaka.edu/dashboard" target="_blank" rel="noopener">Open Portal &#8599;</a>
+          <a id="openRouterLink" class="router-link hidden" href="#" target="_blank" rel="noopener">Router &#8599;</a>
+          <a href="http://iusers.iut-dhaka.edu/dashboard" target="_blank" rel="noopener">Portal &#8599;</a>
         </div>
       </div>
     </div>
 
     <div id="view-settings" class="hidden">
-      <label for="username">Username</label>
-      <input id="username" type="text" placeholder="Campus username">
-      <div class="hint">Monitors this ID only — switch your active room ID via your router.</div>
+      <div class="sec-title">Saved Accounts</div>
+      <div id="savedAccountsList" class="acc-list"></div>
 
-      <label for="password">Password</label>
-      <div class="pass-wrap">
-        <input id="password" type="password" placeholder="Password">
-        <button id="togglePass" class="eye" type="button" title="Show/Hide">&#128065;</button>
+      <div class="sec-title">Add / Update Account</div>
+      <div class="card">
+        <label for="accUsername">Campus Username</label>
+        <input id="accUsername" type="text" placeholder="e.g. 240021116">
+
+        <label for="accPassword">Portal Password</label>
+        <div class="pass-wrap">
+          <input id="accPassword" type="password" placeholder="Portal password">
+          <button id="togglePass" class="eye" type="button" title="Show/Hide">&#128065;</button>
+        </div>
+
+        <button id="addAccBtn" class="btn btn-primary" type="button">+ Add &amp; Check Account</button>
       </div>
 
-      <label for="threshold">Alert Limit (hours)</label>
-      <input id="threshold" type="number" value="185" min="1" max="200">
+      <div class="sec-title">Alerts &amp; Router</div>
+      <div class="card">
+        <label for="threshold">Alert Limit (hours)</label>
+        <input id="threshold" type="number" value="185" min="1" max="200">
 
-      <label for="discordUrl">Discord Webhook URL (Optional — Phone Alert)</label>
-      <input id="discordUrl" type="url" placeholder="https://discord.com/api/webhooks/...">
+        <label for="discordUrl">Discord Webhook URL (Optional)</label>
+        <input id="discordUrl" type="url" placeholder="https://discord.com/api/webhooks/...">
 
-      <label for="routerIp">Router IP (Switch Room ID)</label>
-      <input id="routerIp" type="text" placeholder="e.g. 192.168.0.1 or tplinkwifi.net">
+        <label for="routerIp">Router IP (Switch Room ID)</label>
+        <input id="routerIp" type="text" placeholder="e.g. 192.168.0.1 or tplinkwifi.net">
 
-      <div class="toggles">
-        <label class="check-row"><input id="notifyPopup" type="checkbox" checked> Desktop Popup Alert</label>
-        <label class="check-row"><input id="notifySound" type="checkbox"> 3.5s Sound Alarm</label>
-        <label class="check-row"><input id="autoSave" type="checkbox" checked> Auto-save portal login</label>
+        <div class="toggles">
+          <label class="check-row"><input id="notifyPopup" type="checkbox" checked> Desktop Popup Alert</label>
+          <label class="check-row"><input id="notifySound" type="checkbox"> 3.5s Sound Alarm</label>
+          <label class="check-row"><input id="dailyDigest" type="checkbox"> Daily Discord summary (1/day)</label>
+          <label class="check-row"><input id="autoSave" type="checkbox" checked> Auto-save portal login</label>
+        </div>
+
+        <div class="test-row">
+          <button id="testSoundBtn" class="btn btn-secondary" type="button">Test Sound</button>
+          <button id="testDiscordBtn" class="btn btn-secondary" type="button">Test Discord</button>
+        </div>
+
+        <button id="saveSettingsBtn" class="btn btn-secondary" style="font-weight:700;" type="button">Save Alert &amp; Router Settings</button>
+        <button id="clearBtn" class="btn btn-danger" type="button">Clear All Saved Data</button>
       </div>
 
-      <div class="test-row">
-        <button id="testSoundBtn" class="btn btn-secondary" type="button">Test Sound</button>
-        <button id="testDiscordBtn" class="btn btn-secondary" type="button">Test Discord</button>
-      </div>
-
-      <button id="saveBtn" class="btn btn-primary">Save &amp; Check Now</button>
-      <button id="clearBtn" class="btn btn-danger">Clear Saved Account</button>
       <div id="settingsMsg" class="msg"></div>
       <div class="credit">
         Built by <a href="https://github.com/Navid106" target="_blank" rel="noopener">Navid Ul Hasan</a>

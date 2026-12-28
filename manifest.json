@@ -2,13 +2,14 @@
   "manifest_version": 3,
   "name": "IUSERS MONITOR V1.0",
   "version": "1.0",
-  "description": "Monitors IUT campus Wi-Fi usage hours with desktop, sound, and Discord alerts.",
+  "description": "Monitors IUT campus Wi-Fi usage across roommate accounts with desktop, sound, and Discord alerts.",
   "icons": {
     "16": "icon.png",
+    "32": "icon.png",
     "48": "icon.png",
     "128": "icon.png"
   },
-  "permissions": ["storage", "alarms", "notifications", "offscreen", "tabs", "scripting"],
+  "permissions": ["storage", "alarms", "notifications", "offscreen", "tabs", "scripting", "cookies"],
   "host_permissions": [
     "http://iusers.iut-dhaka.edu/*",
     "https://discord.com/api/webhooks/*",
@@ -28,6 +29,7 @@
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icon.png",
+      "32": "icon.png",
       "48": "icon.png",
       "128": "icon.png"
     }
