@@ -492,7 +492,7 @@ async function updateBadgeAndAlerts() {
 }
 
 async function fetchSingleAccount(acc, useFreshSession) {
-  if (!useFreshSession) {
+  if (!useFreshSession || !acc.password) {
     const dashRes = await fetch(`${BASE}/dashboard`, { credentials: "include", signal: AbortSignal.timeout(8000) });
     const parsed = parseDashboard(await dashRes.text());
     if (parsed && (!parsed.username || parsed.username.toLowerCase() === acc.username.toLowerCase())) {
@@ -594,8 +594,9 @@ async function checkAllAccounts({ allowRetry = false } = {}) {
     }
 
     const ordered = [
-      ...initialAccounts.filter((a) => a.username.toLowerCase() !== initialActive.toLowerCase()),
-      ...initialAccounts.filter((a) => a.username.toLowerCase() === initialActive.toLowerCase())
+      ...initialAccounts.filter((a) => !a.password),
+      ...initialAccounts.filter((a) => a.password && a.username.toLowerCase() !== initialActive.toLowerCase()),
+      ...initialAccounts.filter((a) => a.password && a.username.toLowerCase() === initialActive.toLowerCase())
     ];
     const useFreshSession = initialAccounts.length > 1;
     const usageUpdates = new Map();
