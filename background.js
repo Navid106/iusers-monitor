@@ -1,7 +1,7 @@
 const BASE = "http://iusers.iut-dhaka.edu";
 let isChecking = false;
 
-async function ensureAlarm(minutes = 60) {
+async function ensureAlarm(minutes = 15) {
   const existing = await chrome.alarms.get("checkUsage");
   if (!existing || existing.periodInMinutes !== minutes) {
     chrome.alarms.create("checkUsage", { periodInMinutes: minutes });
@@ -84,7 +84,7 @@ async function syncFromOpenPortalTabs() {
 }
 
 chrome.runtime.onInstalled.addListener(() => {
-  ensureAlarm(60);
+  ensureAlarm(15);
   migrateV1IfNeeded().then(() => {
     syncFromOpenPortalTabs();
     checkAllAccounts({ allowRetry: true });
@@ -92,7 +92,7 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 
 chrome.runtime.onStartup.addListener(() => {
-  ensureAlarm(60);
+  ensureAlarm(15);
   migrateV1IfNeeded().then(() => {
     syncFromOpenPortalTabs();
     checkAllAccounts({ allowRetry: true });
@@ -423,7 +423,7 @@ async function updateBadgeAndAlerts() {
 
   const threshold = Number(settings.threshold) || 185;
   const limit = Number(active.freeLimit) || 200;
-  ensureAlarm(active.totalHours >= threshold - 5 ? 15 : 60);
+  ensureAlarm(active.totalHours >= threshold - 5 ? 5 : 15);
 
   chrome.action.setBadgeText({ text: `${Math.floor(active.totalHours)}h` });
   chrome.action.setBadgeBackgroundColor({
